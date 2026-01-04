@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">PostifyApp</string>
+
+    <string name="login_title">Postify Login</string>
+    <string name="email_label">Email Address</string>
+    <string name="password_label">Password</string>
+    <string name="login_button">Login</string>
+    <string name="no_account_text">Don\'t have an account? Sign Up</string>
+
+    <string name="signup_title">Create Account</string>
+    <string name="name_label">Full Name</string>
+    <string name="set_password_label">Set Password</string>
+    <string name="register_button">Create Account</string>
+    <string name="already_account_text">Already have an account? Login</string>
+
+    <string name="home_title">Postify Feed</string>
+    <string name="logout_button">Logout</string>
+    <string name="post_hint">What\'s on your mind?</string>
+    <string name="post_button">Post Now</string>
+    <string name="empty_post_error">Post cannot be empty!</string>
+    <string name="welcome_user">Welcome, %1$s!</string>
+</resources>
