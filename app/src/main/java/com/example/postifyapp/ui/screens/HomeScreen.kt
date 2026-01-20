@@ -36,6 +36,7 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.*
 
+// Helper function to save image
 fun saveImageToInternalStorage(context: Context, uri: Uri): String? {
     return try {
         val inputStream = context.contentResolver.openInputStream(uri)
@@ -52,6 +53,8 @@ fun HomeScreen(postViewModel: PostViewModel, onLogout: () -> Unit) {
     val context = LocalContext.current
     var postContent by remember { mutableStateOf("") }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
+
+    // Data fetching (Observe all posts from Room)
     val posts by postViewModel.allPosts.collectAsState(initial = emptyList())
     val currentUser = FirebaseAuth.getInstance().currentUser
 
@@ -93,6 +96,7 @@ fun HomeScreen(postViewModel: PostViewModel, onLogout: () -> Unit) {
                         }
                     }
                 }
+
                 item {
                     Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Color.White, shadowElevation = 4.dp) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -101,11 +105,10 @@ fun HomeScreen(postViewModel: PostViewModel, onLogout: () -> Unit) {
                                 onValueChange = { postContent = it },
                                 placeholder = { Text("What's on your mind?", color = Color.Gray) },
                                 modifier = Modifier.fillMaxWidth(),
-                                // --- Typing Text Color Fix ---
-                                textStyle = androidx.compose.ui.text.TextStyle(color = Color.Black),
+                                textStyle = TextStyle(color = Color.Black),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Color.Black,   // Likhte waqt black nazar ayega
-                                    unfocusedTextColor = Color.Black, // Likhne ke baad bhi black rahega
+                                    focusedTextColor = Color.Black,
+                                    unfocusedTextColor = Color.Black,
                                     focusedBorderColor = Color(0xFF673AB7),
                                     unfocusedBorderColor = Color.LightGray,
                                     cursorColor = Color(0xFF673AB7)
@@ -119,7 +122,20 @@ fun HomeScreen(postViewModel: PostViewModel, onLogout: () -> Unit) {
                                 Button(onClick = {
                                     if (postContent.isNotBlank() || selectedImageUri != null) {
                                         val path = selectedImageUri?.let { saveImageToInternalStorage(context, it) }
-                                        postViewModel.addPost(postContent, currentUser?.uid ?: "", currentUser?.displayName ?: "User", path)
+
+                                        // FIX: Ensure Name is not blank for new users
+                                        val finalDisplayName = if (!currentUser?.displayName.isNullOrBlank()) {
+                                            currentUser?.displayName
+                                        } else {
+                                            currentUser?.email?.split("@")?.get(0) ?: "User"
+                                        }
+
+                                        postViewModel.addPost(
+                                            content = postContent,
+                                            userId = currentUser?.uid ?: "",
+                                            userName = finalDisplayName ?: "User",
+                                            imageUri = path
+                                        )
                                         postContent = ""; selectedImageUri = null
                                     }
                                 }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF673AB7))) { Text("Post") }
@@ -127,6 +143,7 @@ fun HomeScreen(postViewModel: PostViewModel, onLogout: () -> Unit) {
                         }
                     }
                 }
+                // DISPLAY ALL POSTS (No filters here means all users can see everything)
                 items(posts) { post -> ProfessionalPostItem(post, currentUser?.uid ?: "", postViewModel) }
             }
         }
@@ -136,12 +153,9 @@ fun HomeScreen(postViewModel: PostViewModel, onLogout: () -> Unit) {
 @Composable
 fun ProfessionalPostItem(post: Post, currentUserId: String, viewModel: PostViewModel) {
     var showMenu by remember { mutableStateOf(false) }
-
-    // Edit Feature ke liye Variables
     var showEditDialog by remember { mutableStateOf(false) }
     var editedContent by remember { mutableStateOf(post.content) }
 
-    // 1. Edit Dialog (Black Text fix ke sath)
     if (showEditDialog) {
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
@@ -151,20 +165,15 @@ fun ProfessionalPostItem(post: Post, currentUserId: String, viewModel: PostViewM
                     value = editedContent,
                     onValueChange = { editedContent = it },
                     modifier = Modifier.fillMaxWidth(),
-                    textStyle = TextStyle(color = Color.Black), // Typing text BLACK fix
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.Black,
-                        unfocusedTextColor = Color.Black
-                    )
+                    textStyle = TextStyle(color = Color.Black),
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.Black, unfocusedTextColor = Color.Black)
                 )
             },
             confirmButton = {
                 Button(onClick = {
-                    viewModel.updatePost(post.copy(content = editedContent)) //
+                    viewModel.updatePost(post.copy(content = editedContent))
                     showEditDialog = false
-                }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF673AB7))) {
-                    Text("Update", color = Color.White)
-                }
+                }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF673AB7))) { Text("Update", color = Color.White) }
             },
             dismissButton = {
                 TextButton(onClick = { showEditDialog = false }) { Text("Cancel", color = Color.Gray) }
@@ -172,7 +181,6 @@ fun ProfessionalPostItem(post: Post, currentUserId: String, viewModel: PostViewM
         )
     }
 
-    // 2. Main Post Card
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -180,87 +188,37 @@ fun ProfessionalPostItem(post: Post, currentUserId: String, viewModel: PostViewM
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Header: Avatar + Aligned Name/Time
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.size(45.dp).clip(CircleShape).background(Color(0xFFD1C4E9)),
-                    contentAlignment = Alignment.Center
-                ) {
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(45.dp).clip(CircleShape).background(Color(0xFFD1C4E9)), contentAlignment = Alignment.Center) {
                     Text(post.userName.take(1).uppercase(), fontWeight = FontWeight.Bold, color = Color(0xFF673AB7), fontSize = 18.sp)
                 }
-
                 Spacer(modifier = Modifier.width(12.dp))
-
                 Column(modifier = Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                     Text(post.userName, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.Black)
                     val timeString = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(post.timestamp))
                     Text(timeString, fontSize = 11.sp, color = Color.Gray)
                 }
-
-                // 3-dots Menu
                 if (post.userId == currentUserId) {
                     Box {
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(Icons.Default.MoreVert, "Options", tint = Color.Gray)
-                        }
+                        IconButton(onClick = { showMenu = true }) { Icon(Icons.Default.MoreVert, "Options", tint = Color.Gray) }
                         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Edit") },
-                                leadingIcon = { Icon(Icons.Default.Edit, null) },
-                                onClick = {
-                                    showMenu = false
-                                    showEditDialog = true
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Delete", color = Color.Red) },
-                                leadingIcon = { Icon(Icons.Default.Delete, null, tint = Color.Red) },
-                                onClick = {
-                                    showMenu = false
-                                    viewModel.deletePost(post) //
-                                }
-                            )
+                            DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = { showMenu = false; showEditDialog = true })
+                            DropdownMenuItem(text = { Text("Delete", color = Color.Red) }, leadingIcon = { Icon(Icons.Default.Delete, null, tint = Color.Red) }, onClick = { showMenu = false; viewModel.deletePost(post) })
                         }
                     }
                 }
             }
-
             Spacer(modifier = Modifier.height(12.dp))
-
-            // Post Content Text (BLACK fix)
-            Text(
-                text = post.content,
-                color = Color.Black,
-                fontSize = 14.sp,
-                lineHeight = 20.sp
-            )
-
-            // Post Image
+            Text(text = post.content, color = Color.Black, fontSize = 14.sp, lineHeight = 20.sp)
             post.imageUri?.let { path ->
                 Spacer(modifier = Modifier.height(12.dp))
-                AsyncImage(
-                    model = File(path),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)),
-                    contentScale = ContentScale.Crop
-                )
+                AsyncImage(model = File(path), contentDescription = null, modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
             }
-
             Spacer(modifier = Modifier.height(12.dp))
-
-            // Like Row
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val isLiked = post.likedByUsers.contains(currentUserId)
                 IconButton(onClick = { viewModel.likePost(post, currentUserId) }) {
-                    Icon(
-                        imageVector = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = null,
-                        tint = if (isLiked) Color.Red else Color.Gray,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    Icon(imageVector = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = null, tint = if (isLiked) Color.Red else Color.Gray, modifier = Modifier.size(22.dp))
                 }
                 Text("${post.likesCount}", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.Black)
             }

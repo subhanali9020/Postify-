@@ -57,7 +57,7 @@ dependencies {
     // ROOM Database
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
-    ksp(libs.room.compiler) // KSP missing version error ab khatam ho jayega
+    ksp(libs.room.compiler)
 
     // Testing
     testImplementation(libs.junit)

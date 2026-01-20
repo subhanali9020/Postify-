@@ -14,6 +14,7 @@ import com.example.postifyapp.ui.screens.SignupScreen
 import com.example.postifyapp.ui.theme.PostifyAppTheme
 import com.example.postifyapp.ui.viewmodel.AuthViewModel
 import com.example.postifyapp.ui.viewmodel.PostViewModel
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : ComponentActivity() {
@@ -22,6 +23,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FirebaseApp.initializeApp(this)
         val currentUser = FirebaseAuth.getInstance().currentUser
         val startDestination = if (currentUser != null) "home" else "login"
 
@@ -40,7 +42,7 @@ class MainActivity : ComponentActivity() {
                         SignupScreen(
                             viewModel = authViewModel, // Parameter matched
                             onNavigateToLogin = { navController.navigate("login") },
-                            onSignupSuccess = { navController.navigate("home") { popUpTo("signup") { inclusive = true } } }
+                            onSignupSuccess = { navController.navigate("login") { popUpTo("signup") { inclusive = true } } }
                         )
                     }
                     composable("home") {
